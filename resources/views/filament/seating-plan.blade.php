@@ -45,7 +45,7 @@
                                 <span x-text="`${seated(table)}/${table.capacity}`"></span>
                                 <em x-show="seated(table) >= table.capacity" x-text="seated(table) > table.capacity ? 'Previše' : 'Pun'"></em>
                             </span>
-                            <span class="sp-table-name" x-show="table.name" x-text="table.name" x-bind:style="`transform:translateX(-50%) rotate(${-table.rotation}deg)`"></span>
+                            <span class="sp-table-name" x-show="table.name" x-text="table.name" x-bind:style="nameStyle(table)"></span>
                         </button>
                     </template>
                 </div>

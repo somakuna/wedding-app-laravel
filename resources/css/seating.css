@@ -34,7 +34,7 @@
 .sp-table-text strong { font-size: 34px; font-weight: 700; }
 .sp-table-text span { font-size: 25px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .sp-table-text em { font-size: 17px; font-style: normal; font-weight: 700; }
-.sp-table-name { position: absolute; top: calc(100% + 18px); left: 50%; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; font-weight: 600; color: var(--bordo-dark); background: rgb(250 245 236 / .9); padding: 0 6px; border-radius: 4px; pointer-events: none; }
+.sp-table-name { position: absolute; width: max-content; max-width: 190px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; font-weight: 600; color: var(--bordo-dark); background: rgb(250 245 236 / .9); padding: 0 6px; border-radius: 4px; pointer-events: none; }
 .sp-seat { position: absolute; width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; border: 2px solid var(--bordo); border-radius: 50%; background: var(--krem); pointer-events: none; }
 .sp-seat.is-taken { background: var(--bordo); }
 .sp-table.is-full { background: var(--bordo); color: #fff; }

@@ -201,6 +201,18 @@ const seatingPlan = (config) => ({
         });
     },
 
+    /** Naziv uvijek stoji vodoravno ispod stola i točaka za mjesta, i kad je stol zakrenut. */
+    nameStyle(table) {
+        const { w, h } = this.size(table);
+        const angle = (table.rotation * Math.PI) / 180;
+        const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
+        const border = 3;
+        const seats = 13; // udaljenost središta točke od ruba stola
+        const reach = table.shape === 'round' ? h / 2 + seats : Math.abs(sin) * (w / 2) + Math.abs(cos) * (h / 2 + seats);
+        const distance = reach + 30; // polumjer točke, razmak i pola visine teksta
+        return `left:${w / 2 - border + distance * sin}px;top:${h / 2 - border + distance * cos}px;transform:translate(-50%,-50%) rotate(${-table.rotation}deg)`;
+    },
+
     // ---------- Zumiranje i pomicanje prikaza ----------
 
     fit(initial = false) {
