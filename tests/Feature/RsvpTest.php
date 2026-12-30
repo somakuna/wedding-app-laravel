@@ -42,14 +42,28 @@ class RsvpTest extends TestCase
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('Lara &amp; Antonio', false)
+            ->assertSee('Ana &amp; Marko', false)
             ->assertSee('15. 5. 2027.')
             ->assertSee('Molimo potvrdite dolazak do 20. 4. 2027.')
             ->assertSee('Obred vjenčanja')
-            ->assertSee('tel:+385919701107', false)
+            ->assertSee('tel:+385910000001', false)
             ->assertSee('Jedva čekamo da zajedno nazdravimo ljubavi!')
             ->assertSee('noindex', false)
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    }
+
+    public function test_code_contains_no_personal_data_and_page_waits_for_settings(): void
+    {
+        $defaults = (require config_path('wedding.php'))['defaults'];
+        foreach (array_keys(self::INVITATION) as $key) {
+            $this->assertEmpty($defaults[$key], $key);
+        }
+        config(['wedding.defaults' => $defaults]);
+
+        $this->get('/')->assertOk()->assertSee('Pozivnica je u pripremi')->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        $this->postJson('/potvrda-dolaska', $this->payload())->assertForbidden();
+        $this->get('/admin/login')->assertOk();
+        $this->assertSame(0, Rsvp::count());
     }
 
     public function test_attending_response_stores_each_person_separately(): void
@@ -134,7 +148,7 @@ class RsvpTest extends TestCase
 
         $this->travelTo('2027-04-21 00:00:00');
         $this->postJson('/potvrda-dolaska', $this->payload())->assertForbidden()->assertJsonPath('code', 'closed');
-        $this->get('/')->assertDontSee('rsvp-title', false)->assertSee('Rok za potvrdu dolaska je prošao')->assertSee('098 197 1153');
+        $this->get('/')->assertDontSee('rsvp-title', false)->assertSee('Rok za potvrdu dolaska je prošao')->assertSee('091 000 0002');
 
         $this->assertSame(1, Rsvp::count());
     }

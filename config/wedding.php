@@ -3,13 +3,15 @@
 /*
 | Zadane vrijednosti pozivnice. Sve se može promijeniti u administraciji
 | (Postavke); vrijednosti iz baze imaju prednost pred ovima.
+| Imena, datumi, lokacije i kontakti ovdje su namjerno prazni: osobni podaci
+| čuvaju se samo u bazi, ne u kodu.
 */
 
 return [
     'defaults' => [
-        'person_one' => 'Lara',
-        'person_two' => 'Antonio',
-        'wedding_date' => '2027-05-15',
+        'person_one' => null,
+        'person_two' => null,
+        'wedding_date' => null,
 
         'photo' => null,
         'photo_side' => 'left',
@@ -23,24 +25,17 @@ return [
         'flower_tone' => 'bordo',
 
         'hero_button' => 'Potvrdi dolazak',
-        'rsvp_deadline' => '2027-04-20',
+        'rsvp_deadline' => null,
         'rsvp_text' => 'Molimo potvrdite dolazak do {rok}',
-        'room_question' => 'Trebate li sobu u Hotelu Kalnik?',
+        'room_question' => 'Trebate li sobu u hotelu?',
         'decline_text' => 'Žao nam je što nećete moći doći. Hvala vam što ste nam javili!',
         'success_text' => 'Hvala vam! Vaš je odgovor zaprimljen i radujemo se zajedničkom slavlju.',
         'closed_text' => 'Rok za potvrdu dolaska je prošao. Za sve dogovore slobodno nas nazovite.',
         'privacy_text' => 'Podatke koje unesete koristimo samo za organizaciju vjenčanja: popis gostiju, raspored sjedenja i smještaj. Za ispravak ili brisanje podataka javite nam se telefonom.',
         'closing_text' => 'Jedva čekamo da zajedno nazdravimo ljubavi!',
 
-        'schedule' => [
-            ['time' => '15:30', 'title' => 'Okupljanje', 'location' => 'Atrij Likovne galerije, Nemčićev trg 6, Križevci', 'map_url' => null],
-            ['time' => '17:00', 'title' => 'Obred vjenčanja', 'location' => 'Atrij Likovne galerije, Nemčićev trg 6, Križevci', 'map_url' => null],
-            ['time' => '19:30', 'title' => 'Proslava i večera', 'location' => 'Hotel Kalnik, Trg sv. Florijana 15, Križevci', 'map_url' => null],
-        ],
-        'contacts' => [
-            ['name' => 'Lara', 'phone' => '091 970 1107'],
-            ['name' => 'Antonio', 'phone' => '098 197 1153'],
-        ],
+        'schedule' => [],
+        'contacts' => [],
 
         'default_table_capacity' => 8,
     ],

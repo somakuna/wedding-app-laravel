@@ -13,6 +13,7 @@ use App\Models\Guest;
 use App\Models\Rsvp;
 use App\Models\User;
 use App\Models\WeddingTable;
+use App\Services\PhotoProcessor;
 use App\Services\SeatingService;
 use App\Services\WeddingStats;
 use App\Support\Palette;
@@ -80,14 +81,14 @@ class AdminTest extends TestCase
 
     public function test_first_admin_is_created_with_command(): void
     {
-        $this->artisan('admin:create', ['--name' => 'Lara', '--email' => 'lara@example.com'])
+        $this->artisan('admin:create', ['--name' => 'Ana', '--email' => 'ana@example.com'])
             ->expectsQuestion('Lozinka (najmanje 10 znakova, slova i brojke)', 'sigurna-lozinka-1')
             ->expectsQuestion('Ponovite lozinku', 'sigurna-lozinka-1')->assertSuccessful();
         $this->artisan('admin:create', ['--name' => 'X', '--email' => 'x@example.com'])
             ->expectsQuestion('Lozinka (najmanje 10 znakova, slova i brojke)', 'kratka')
             ->expectsQuestion('Ponovite lozinku', 'kratka')->assertFailed();
 
-        $this->assertSame('lara@example.com', User::sole()->email);
+        $this->assertSame('ana@example.com', User::sole()->email);
         $this->assertNotSame('sigurna-lozinka-1', User::sole()->password);
     }
 
@@ -150,11 +151,29 @@ class AdminTest extends TestCase
             ->assertSee('Vidimo se!')->assertSee('rsvp-title', false);
     }
 
+    public function test_empty_invitation_is_published_after_settings_are_filled_in(): void
+    {
+        config(['wedding.defaults' => (require config_path('wedding.php'))['defaults']]);
+        $this->signIn();
+        $this->travelTo('2027-03-01 12:00:00');
+        $this->get('/admin/popis/abecedno/ispis')->assertOk();
+        $this->get('/admin/postavke')->assertOk();
+
+        $photo = UploadedFile::fake()->image('par.jpg', 900, 1600);
+        app(PhotoProcessor::class)->replace($photo->getPathname());
+        $this->assertNull(app(Settings::class)->get('og_image'));
+
+        Livewire::test(ManageSettings::class)->call('save')->assertHasFormErrors(['person_one', 'wedding_date', 'schedule', 'contacts']);
+        Livewire::test(ManageSettings::class)->fillForm(self::INVITATION)->call('save')->assertHasNoFormErrors();
+
+        $this->get('/')->assertSee('Ana &amp; Marko', false)->assertSee('rsvp-title', false)->assertSee('og:image', false);
+    }
+
     public function test_admin_command_can_generate_a_password(): void
     {
-        $this->assertSame(0, Artisan::call('admin:create', ['--name' => 'Lara', '--email' => 'lara@example.com', '--generate' => true, '--no-interaction' => true]));
+        $this->assertSame(0, Artisan::call('admin:create', ['--name' => 'Ana', '--email' => 'ana@example.com', '--generate' => true, '--no-interaction' => true]));
         preg_match('/Lozinka: (\S+)/', Artisan::output(), $match);
-        $this->assertTrue(auth()->validate(['email' => 'lara@example.com', 'password' => $match[1] ?? '']));
+        $this->assertTrue(auth()->validate(['email' => 'ana@example.com', 'password' => $match[1] ?? '']));
     }
 
     public function test_error_pages_are_in_croatian(): void

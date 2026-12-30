@@ -13,6 +13,9 @@ class Settings
 {
     private const CACHE_KEY = 'wedding.settings';
 
+    /** Bez ovih podataka pozivnica se ne može prikazati. */
+    private const REQUIRED = ['person_one', 'person_two', 'wedding_date', 'rsvp_deadline', 'schedule', 'contacts'];
+
     private ?array $values = null;
 
     public function all(): array
@@ -47,25 +50,36 @@ class Settings
         $this->values = null;
     }
 
-    public function names(): string
+    /** Jesu li u administraciji uneseni svi podaci potrebni za pozivnicu. */
+    public function isConfigured(): bool
     {
-        return $this->get('person_one').' & '.$this->get('person_two');
+        return collect(self::REQUIRED)->every(fn (string $key) => filled($this->get($key)));
     }
 
-    public function weddingDate(): Carbon
+    public function names(): string
     {
-        return Carbon::parse($this->get('wedding_date'), config('app.timezone'));
+        return implode(' & ', array_filter([$this->get('person_one'), $this->get('person_two')])) ?: 'Pozivnica';
+    }
+
+    public function weddingDate(): ?Carbon
+    {
+        return $this->date('wedding_date');
     }
 
     /** Zadnji trenutak u kojem se obrazac može poslati (rok u 23:59). */
-    public function deadline(): Carbon
+    public function deadline(): ?Carbon
     {
-        return Carbon::parse($this->get('rsvp_deadline'), config('app.timezone'))->endOfDay();
+        return $this->date('rsvp_deadline')?->endOfDay();
+    }
+
+    private function date(string $key): ?Carbon
+    {
+        return filled($this->get($key)) ? Carbon::parse($this->get($key), config('app.timezone')) : null;
     }
 
     public function rsvpOpen(): bool
     {
-        return now()->lte($this->deadline());
+        return $this->isConfigured() && now()->lte($this->deadline());
     }
 
     public function rsvpText(): string
@@ -73,9 +87,9 @@ class Settings
         return str_replace('{rok}', self::formatDate($this->deadline()), (string) $this->get('rsvp_text'));
     }
 
-    public static function formatDate(Carbon $date): string
+    public static function formatDate(?Carbon $date): string
     {
-        return $date->format('j. n. Y.');
+        return $date?->format('j. n. Y.') ?? '';
     }
 
     public static function mapUrl(array $event): string

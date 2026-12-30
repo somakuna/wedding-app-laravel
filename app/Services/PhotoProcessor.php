@@ -66,6 +66,11 @@ class PhotoProcessor
     /** Open Graph slika 1200x630: fotografija para, imena i datum. */
     public function refreshShareImage(): void
     {
+        // Bez imena i datuma nema što pisati na slici; izradit će se pri prvom spremanju postavki.
+        if (! $this->settings->isConfigured()) {
+            return;
+        }
+
         ini_set('memory_limit', '768M');
 
         $canvas = imagecreatetruecolor(1200, 630);

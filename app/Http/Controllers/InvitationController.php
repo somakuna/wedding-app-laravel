@@ -13,6 +13,10 @@ class InvitationController extends Controller
 {
     public function show(Settings $settings, Palette $palette): View
     {
+        if (! $settings->isConfigured()) {
+            return view('preparing');
+        }
+
         return view('invitation', ['settings' => $settings, 'palette' => $palette, 'open' => $settings->rsvpOpen()]);
     }
 

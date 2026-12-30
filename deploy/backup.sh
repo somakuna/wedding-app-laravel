@@ -5,7 +5,7 @@ set -euo pipefail
 
 APP_DIR="${APP_DIR:-/var/www/pozivnica}"
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/pozivnica}"
-DB_NAME="${DB_NAME:-lara_antonio}"
+DB_NAME="${DB_NAME:-pozivnica}"
 KEEP_DAYS="${KEEP_DAYS:-30}"
 
 umask 077

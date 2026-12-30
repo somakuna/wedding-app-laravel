@@ -24,7 +24,7 @@
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
         <env name="DB_CONNECTION" value="mysql"/>
-        <env name="DB_DATABASE" value="lara_antonio_test"/>
+        <env name="DB_DATABASE" value="pozivnica_test"/>
         <env name="VIEW_COMPILED_PATH" value="storage/framework/testing/views"/>
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>

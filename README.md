@@ -1,4 +1,4 @@
-# Pozivnica Lara & Antonio
+# Pozivnica za vjenčanje
 
 Javna pozivnica s potvrdom dolaska i zaštićena administracija: odgovori, gosti, vizualni plan stolova i popisi.
 
@@ -9,14 +9,14 @@ Javna pozivnica s potvrdom dolaska i zaštićena administracija: odgovori, gosti
 Potrebni su PHP 8.4.1+ (proširenja `pdo_mysql`, `gd` s WebP i FreeType podrškom, `intl`, `zip`, `mbstring`, `exif`), Composer, Node 22+ i baza.
 
 ```bash
-mysql -u root -e "CREATE DATABASE lara_antonio CHARACTER SET utf8mb4 COLLATE utf8mb4_croatian_ci"
+mysql -u root -e "CREATE DATABASE pozivnica CHARACTER SET utf8mb4 COLLATE utf8mb4_croatian_ci"
 composer install
 npm install
 cp .env.example .env      # za lokalni rad vidi vrijednosti ispod
 php artisan key:generate
 php artisan migrate
 php artisan storage:link
-php artisan wedding:photo img/header.jpg
+php artisan wedding:photo PUTANJA/DO/FOTOGRAFIJE.jpg   # ili je kasnije učitajte u Postavkama
 npm run build
 php artisan admin:create
 php artisan serve
@@ -40,7 +40,7 @@ Demo prijava: `demo@example.com` / `demo-lozinka-1`.
 Testovi trebaju pravu MySQL/MariaDB bazu jer provjeravaju hrvatsku abecedu:
 
 ```bash
-mysql -u root -e "CREATE DATABASE lara_antonio_test CHARACTER SET utf8mb4 COLLATE utf8mb4_croatian_ci"
+mysql -u root -e "CREATE DATABASE pozivnica_test CHARACTER SET utf8mb4 COLLATE utf8mb4_croatian_ci"
 php artisan test
 ```
 
@@ -70,10 +70,12 @@ php artisan key:generate
 nano .env                      # APP_URL, DB_HOST=localhost, DB_DATABASE, DB_USERNAME, DB_PASSWORD
 php artisan migrate --force
 php artisan storage:link
-php artisan wedding:photo img/header.jpg
+php artisan wedding:photo PUTANJA/DO/FOTOGRAFIJE.jpg   # ili je kasnije učitajte u Postavkama
 php artisan admin:create
 php artisan optimize
 ```
+
+4. Prijavite se na `/admin` i u **Postavkama** upišite imena, datume, raspored dana i kontakte. Ti podaci namjerno nisu u kodu; dok ih ne spremite, na stranici piše „Pozivnica je u pripremi”.
 
 **Bez Nodea:** mapa `public/build` nije u gitu. Na svom računalu pokrenite `npm run build` i prenesite je u `pozivnica/public/build`.
 
@@ -115,9 +117,9 @@ memory_limit = 256M
 
 ```sql
 -- sudo mysql
-CREATE DATABASE lara_antonio CHARACTER SET utf8mb4 COLLATE utf8mb4_croatian_ci;
-CREATE USER 'lara_antonio'@'localhost' IDENTIFIED BY 'JAKA_LOZINKA';
-GRANT ALL PRIVILEGES ON lara_antonio.* TO 'lara_antonio'@'localhost';
+CREATE DATABASE pozivnica CHARACTER SET utf8mb4 COLLATE utf8mb4_croatian_ci;
+CREATE USER 'pozivnica'@'localhost' IDENTIFIED BY 'JAKA_LOZINKA';
+GRANT ALL PRIVILEGES ON pozivnica.* TO 'pozivnica'@'localhost';
 ```
 
 ### 3. Aplikacija
@@ -141,14 +143,14 @@ nano .env                      # APP_URL, DB_USERNAME, DB_PASSWORD
 sudo chown $USER:www-data .env && chmod 640 .env   # web-poslužitelj ga mora moći pročitati
 php artisan migrate --force
 php artisan storage:link
-php artisan wedding:photo img/header.jpg
+php artisan wedding:photo PUTANJA/DO/FOTOGRAFIJE.jpg   # ili je kasnije učitajte u Postavkama
 php artisan admin:create
 sudo chown -R www-data:www-data storage bootstrap/cache
 sudo chmod -R ug+rwX storage bootstrap/cache
 sudo -u www-data php artisan optimize
 ```
 
-Demo podaci se ne prenose: baza na poslužitelju počinje prazna, a u Postavkama ponovno odaberite boje, cvijeće i raspored dana ako ste ih lokalno mijenjali.
+Demo podaci se ne prenose: baza na poslužitelju počinje prazna, a imena, datume, raspored dana, kontakte, boje i cvijeće upišite u Postavkama.
 
 `DB_HOST=127.0.0.1` radi uz korisnika `@'localhost'` na standardnoj MariaDB instalaciji. Ako prijava ne uspije, postavite `DB_HOST=localhost`.
 
@@ -185,7 +187,7 @@ Pristup bazi za root korisnika sustava, da lozinka ne stoji u skripti:
 ```bash
 sudo tee /root/.my.cnf >/dev/null <<'CNF'
 [client]
-user=lara_antonio
+user=pozivnica
 password=JAKA_LOZINKA
 CNF
 sudo chmod 600 /root/.my.cnf
@@ -203,7 +205,7 @@ rsync -av root@vasa-domena.hr:/var/backups/pozivnica/ ./backup-pozivnica/
 Vraćanje podataka:
 
 ```bash
-gunzip -c /var/backups/pozivnica/baza-DATUM.sql.gz | sudo mysql lara_antonio
+gunzip -c /var/backups/pozivnica/baza-DATUM.sql.gz | sudo mysql pozivnica
 sudo tar -xzf /var/backups/pozivnica/slike-DATUM.tar.gz -C /var/www/pozivnica/storage/app
 sudo -u www-data php /var/www/pozivnica/artisan cache:clear
 ```

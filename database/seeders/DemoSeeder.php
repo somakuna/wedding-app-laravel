@@ -28,6 +28,15 @@ class DemoSeeder extends Seeder
 
         // migrate:fresh briše tablicu postavki, ali ne i njihovu predmemoriju.
         $settings->flush();
+        $settings->set([
+            'person_one' => 'Ana', 'person_two' => 'Marko',
+            'wedding_date' => now()->addMonths(6)->toDateString(), 'rsvp_deadline' => now()->addMonths(5)->toDateString(),
+            'schedule' => [
+                ['time' => '16:00', 'title' => 'Obred vjenčanja', 'location' => 'Primjer dvorane, Glavni trg 1, Zagreb', 'map_url' => null],
+                ['time' => '19:00', 'title' => 'Proslava i večera', 'location' => 'Primjer hotela, Glavna ulica 2, Zagreb', 'map_url' => null],
+            ],
+            'contacts' => [['name' => 'Ana', 'phone' => '091 000 0001'], ['name' => 'Marko', 'phone' => '091 000 0002']],
+        ]);
 
         if (is_file($photo = base_path('img/header.jpg'))) {
             $photos->replace($photo);

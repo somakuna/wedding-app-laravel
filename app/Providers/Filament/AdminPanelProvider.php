@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Http\Controllers\Admin\GuestListController;
 use App\Http\Controllers\Admin\SeatingController;
 use App\Support\LocalAvatarProvider;
+use App\Support\Settings;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -31,7 +32,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->profile()
-            ->brandName('Lara & Antonio')
+            ->brandName(fn () => app(Settings::class)->names())
             ->favicon(asset('favicon.svg'))
             ->colors([
                 // Ručno zadane nijanse: automatska paleta od bordo boje daje ružičaste gumbe.
