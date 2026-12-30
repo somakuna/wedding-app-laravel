@@ -2,11 +2,11 @@
 
 Javna pozivnica s potvrdom dolaska i zaštićena administracija: odgovori, gosti, vizualni plan stolova i popisi.
 
-**Tehnologija:** Laravel 13, PHP 8.3+, MySQL 8 ili MariaDB 10.4+, Blade, Tailwind CSS 4, Alpine.js, Filament 5.
+**Tehnologija:** Laravel 13, PHP 8.4+, MySQL 8 ili MariaDB 10.4+, Blade, Tailwind CSS 4, Alpine.js, Filament 5.
 
 ## Lokalno pokretanje
 
-Potrebni su PHP 8.3+ (proširenja `pdo_mysql`, `gd` s WebP i FreeType podrškom, `intl`, `zip`, `mbstring`, `exif`), Composer, Node 22+ i baza.
+Potrebni su PHP 8.4.1+ (proširenja `pdo_mysql`, `gd` s WebP i FreeType podrškom, `intl`, `zip`, `mbstring`, `exif`), Composer, Node 22+ i baza.
 
 ```bash
 mysql -u root -e "CREATE DATABASE lara_antonio CHARACTER SET utf8mb4 COLLATE utf8mb4_croatian_ci"
@@ -48,9 +48,45 @@ php artisan test
 
 | Naredba | Namjena |
 |---|---|
-| `php artisan admin:create` | novi administrator; lozinka se unosi skriveno |
+| `php artisan admin:create` | novi administrator; lozinka se unosi skriveno (`--generate` izrađuje nasumičnu) |
 | `php artisan wedding:photo <putanja>` | postavlja naslovnu fotografiju i izrađuje sliku za WhatsApp i Viber |
 | `php artisan db:seed --class=DemoSeeder` | demo podaci u praznu bazu |
+
+## Instalacija na cPanel hosting
+
+Potrebni su PHP 8.4.1+, Terminal, Git i Composer. Kod ide u početnu mapu, **pokraj** `public_html`, a ne u nju.
+
+1. U cPanelu stvorite bazu i njezinog korisnika sa svim pravima, a za domenu odaberite PHP 8.4.
+2. U **Domains** za *Document Root* upišite `pozivnica/public`, pokrenite *AutoSSL* i uključite *Force HTTPS Redirect*.
+3. U Terminalu:
+
+```bash
+cd ~ && git clone git@github.com:KORISNIK/REPOZITORIJ.git pozivnica
+cd pozivnica
+composer install --no-dev --optimize-autoloader
+npm ci && npm run build        # ako hosting nema Node, vidi ispod
+cp .env.example .env && chmod 600 .env
+php artisan key:generate
+nano .env                      # APP_URL, DB_HOST=localhost, DB_DATABASE, DB_USERNAME, DB_PASSWORD
+php artisan migrate --force
+php artisan storage:link
+php artisan wedding:photo img/header.jpg
+php artisan admin:create
+php artisan optimize
+```
+
+**Bez Nodea:** mapa `public/build` nije u gitu. Na svom računalu pokrenite `npm run build` i prenesite je u `pozivnica/public/build`.
+
+**PHP verzija:** ako `php -v` u Terminalu pokaže stariju verziju, umjesto `php` upišite npr. `/usr/local/bin/ea-php84`, a Composer pokrenite s `/usr/local/bin/ea-php84 $(which composer) install …`.
+
+**Nova verzija:**
+
+```bash
+cd ~/pozivnica && git pull
+composer install --no-dev --optimize-autoloader
+npm ci && npm run build        # ili ponovno prenesite public/build
+php artisan migrate --force && php artisan optimize
+```
 
 ## Instalacija na VPS (Ubuntu 24.04)
 
@@ -86,17 +122,23 @@ GRANT ALL PRIVILEGES ON lara_antonio.* TO 'lara_antonio'@'localhost';
 
 ### 3. Aplikacija
 
-Kod kopirajte u `/var/www/pozivnica` (git ili `rsync`), bez mapa `vendor`, `node_modules` i datoteke `.env`.
+Radite kao običan korisnik sa `sudo` pravima, ne kao root. Repozitorij sadrži vašu fotografiju i brojeve telefona, pa mora biti **privatan**. Za pristup s poslužitelja izradite ključ i dodajte ga na GitHubu u *Settings → Deploy keys* (samo čitanje):
 
 ```bash
-sudo chown -R $USER:www-data /var/www/pozivnica
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N ""
+cat ~/.ssh/id_ed25519.pub      # ovo zalijepite na GitHub
+```
+
+```bash
+sudo mkdir -p /var/www/pozivnica && sudo chown $USER:$USER /var/www/pozivnica
+git clone git@github.com:KORISNIK/REPOZITORIJ.git /var/www/pozivnica
 cd /var/www/pozivnica
 composer install --no-dev --optimize-autoloader
 npm ci && npm run build
 cp .env.example .env
 php artisan key:generate
 nano .env                      # APP_URL, DB_USERNAME, DB_PASSWORD
-chmod 640 .env
+sudo chown $USER:www-data .env && chmod 640 .env   # web-poslužitelj ga mora moći pročitati
 php artisan migrate --force
 php artisan storage:link
 php artisan wedding:photo img/header.jpg
@@ -105,6 +147,8 @@ sudo chown -R www-data:www-data storage bootstrap/cache
 sudo chmod -R ug+rwX storage bootstrap/cache
 sudo -u www-data php artisan optimize
 ```
+
+Demo podaci se ne prenose: baza na poslužitelju počinje prazna, a u Postavkama ponovno odaberite boje, cvijeće i raspored dana ako ste ih lokalno mijenjali.
 
 `DB_HOST=127.0.0.1` radi uz korisnika `@'localhost'` na standardnoj MariaDB instalaciji. Ako prijava ne uspije, postavite `DB_HOST=localhost`.
 
@@ -168,16 +212,14 @@ sudo -u www-data php /var/www/pozivnica/artisan cache:clear
 
 ```bash
 cd /var/www/pozivnica
-sudo -u www-data php artisan down
-# kopirajte novi kod
-composer install --no-dev --optimize-autoloader && npm ci && npm run build
-php artisan migrate --force
-sudo -u www-data php artisan optimize
-sudo -u www-data php artisan up
+bash deploy/update.sh
 ```
+
+Skripta prvo napravi backup, zatim uključi stranicu „Stranica se upravo ažurira”, preuzme novu verziju iz gita, nadogradi pakete i bazu te ponovno otvori stranicu. Ako nešto ne uspije, stranica ostaje u održavanju i ispisuje se kako je vratiti. Potreban je backup iz koraka 7.
 
 ## Prije slanja pozivnica
 
+- Provjerite da je `APP_DEBUG=false` i da `https://vasa-domena.hr/admin` traži prijavu.
 - Otvorite stranicu na mobitelu i pošaljite probni odgovor, pa ga obrišite u administraciji.
 - Pošaljite poveznicu sebi na WhatsApp i Viber i provjerite sliku. Aplikacije pamte pregled, pa fotografiju, imena i datum postavite prije prvog slanja.
 - U Postavkama odredite broj stolova i zadani kapacitet.

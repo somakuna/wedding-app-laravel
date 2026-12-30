@@ -21,6 +21,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use OpenSpout\Reader\XLSX\Reader;
@@ -147,6 +148,22 @@ class AdminTest extends TestCase
 
         $this->get('/')->assertSee('Molimo potvrdite dolazak do 25. 4. 2027.')->assertSee('split:flex-row-reverse', false)
             ->assertSee('Vidimo se!')->assertSee('rsvp-title', false);
+    }
+
+    public function test_admin_command_can_generate_a_password(): void
+    {
+        $this->assertSame(0, Artisan::call('admin:create', ['--name' => 'Lara', '--email' => 'lara@example.com', '--generate' => true, '--no-interaction' => true]));
+        preg_match('/Lozinka: (\S+)/', Artisan::output(), $match);
+        $this->assertTrue(auth()->validate(['email' => 'lara@example.com', 'password' => $match[1] ?? '']));
+    }
+
+    public function test_error_pages_are_in_croatian(): void
+    {
+        $this->get('/nepostojeca')->assertNotFound()->assertSee('Stranica nije pronađena');
+
+        foreach ([403, 404, 419, 429, 500, 503] as $code) {
+            $this->view("errors.{$code}")->assertSee('lang="hr"', false);
+        }
     }
 
     public function test_palette_and_flowers_change_the_public_page(): void

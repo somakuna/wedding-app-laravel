@@ -23,6 +23,9 @@ Sažetak za brzi nastavak rada. Specifikacija je u `CLAUDE.md`, instalacija u `R
 | Stolovi | `app/Services/SeatingService.php` (dodjela, kapacitet, broj stolova), `Admin/SeatingController` (JSON API) |
 | Plan stolova | `resources/views/filament/seating-plan.blade.php`, `resources/js/seating.js`, `resources/css/seating.css` |
 | Popisi | `app/Services/GuestList.php`, `GuestListPage`, `Admin/GuestListController`, `views/admin/guest-list-print.blade.php` |
+| Stranice s greškom | `resources/views/errors/*`, `components/error-page.blade.php` (bez baze i postavki) |
+| cPanel (odabrani hosting) | `README.md`: korisnik povlači kod iz gita; `vendor` i `public/build` nisu u gitu |
+| Produkcija na VPS-u | `README.md` (VPS), `deploy/update.sh` (nadogradnja iz gita), `deploy/backup.sh`, `deploy/nginx.conf` |
 | Panel i zaštićene rute | `app/Providers/Filament/AdminPanelProvider.php` |
 
 ## Zamke
@@ -47,3 +50,5 @@ Lokalna baza `lara_antonio` sadrži demo podatke.
 
 Pregled koda 30. 12. 2026.: ispravljeno gubljenje izmjene obrasca nakon prekida veze, uklanjanje stolova iz zastarjele stranice Postavke, skrivene vlastite boje koje blokiraju spremanje i broj osoba za sobu nakon brisanja gosta. OpenSpout 4.33.2 (sigurnosna zakrpa). Sada 62 PHP testa (`php artisan test`) i 2 JS testa (`npm test`).
 Neiskorišteno: `PhotoProcessor::remove()`.
+
+Priprema za produkciju 30. 12. 2026.: čista instalacija iz gita u produkcijskom načinu provjerena lokalno (Windows); stranice s greškom na hrvatskom. Skripte za Ubuntu provjerene samo sintaktički. Git: grana `main` na GitHubu, commitove radi korisnik.
