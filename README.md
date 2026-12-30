@@ -1,0 +1,187 @@
+# Pozivnica Lara & Antonio
+
+Javna pozivnica s potvrdom dolaska i zaštićena administracija: odgovori, gosti, vizualni plan stolova i popisi.
+
+**Tehnologija:** Laravel 13, PHP 8.3+, MySQL 8 ili MariaDB 10.4+, Blade, Tailwind CSS 4, Alpine.js, Filament 5.
+
+## Lokalno pokretanje
+
+Potrebni su PHP 8.3+ (proširenja `pdo_mysql`, `gd` s WebP i FreeType podrškom, `intl`, `zip`, `mbstring`, `exif`), Composer, Node 22+ i baza.
+
+```bash
+mysql -u root -e "CREATE DATABASE lara_antonio CHARACTER SET utf8mb4 COLLATE utf8mb4_croatian_ci"
+composer install
+npm install
+cp .env.example .env      # za lokalni rad vidi vrijednosti ispod
+php artisan key:generate
+php artisan migrate
+php artisan storage:link
+php artisan wedding:photo img/header.jpg
+npm run build
+php artisan admin:create
+php artisan serve
+```
+
+U lokalnom `.env` postavite `APP_ENV=local`, `APP_DEBUG=true`, `APP_URL=http://127.0.0.1:8000`, `SESSION_SECURE_COOKIE=false` i podatke za bazu.
+Pozivnica je na `/`, a administracija na `/admin`.
+
+### Demo podaci
+
+Izmišljeni gosti, odgovori i stolovi. **Naredba briše cijelu bazu.** Seeder odbija rad kad je `APP_ENV=production`.
+
+```bash
+php artisan migrate:fresh --seeder=DemoSeeder
+```
+
+Demo prijava: `demo@example.com` / `demo-lozinka-1`.
+
+### Testovi
+
+Testovi trebaju pravu MySQL/MariaDB bazu jer provjeravaju hrvatsku abecedu:
+
+```bash
+mysql -u root -e "CREATE DATABASE lara_antonio_test CHARACTER SET utf8mb4 COLLATE utf8mb4_croatian_ci"
+php artisan test
+```
+
+## Naredbe
+
+| Naredba | Namjena |
+|---|---|
+| `php artisan admin:create` | novi administrator; lozinka se unosi skriveno |
+| `php artisan wedding:photo <putanja>` | postavlja naslovnu fotografiju i izrađuje sliku za WhatsApp i Viber |
+| `php artisan db:seed --class=DemoSeeder` | demo podaci u praznu bazu |
+
+## Instalacija na VPS (Ubuntu 24.04)
+
+U primjerima zamijenite `vasa-domena.hr` i lozinke. DNS zapis domene mora pokazivati na poslužitelj prije koraka 6.
+
+### 1. Paketi
+
+```bash
+sudo add-apt-repository ppa:ondrej/php && sudo apt update
+sudo apt install nginx mariadb-server git unzip \
+  php8.4-fpm php8.4-cli php8.4-mysql php8.4-gd php8.4-intl php8.4-zip php8.4-mbstring php8.4-xml php8.4-curl php8.4-bcmath
+curl -sS https://getcomposer.org/installer | sudo php -- --install-dir=/usr/local/bin --filename=composer
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install nodejs
+sudo mysql_secure_installation
+```
+
+Za učitavanje fotografija u `/etc/php/8.4/fpm/php.ini` postavite, pa pokrenite `sudo systemctl restart php8.4-fpm`:
+
+```ini
+upload_max_filesize = 20M
+post_max_size = 24M
+memory_limit = 256M
+```
+
+### 2. Baza
+
+```sql
+-- sudo mysql
+CREATE DATABASE lara_antonio CHARACTER SET utf8mb4 COLLATE utf8mb4_croatian_ci;
+CREATE USER 'lara_antonio'@'localhost' IDENTIFIED BY 'JAKA_LOZINKA';
+GRANT ALL PRIVILEGES ON lara_antonio.* TO 'lara_antonio'@'localhost';
+```
+
+### 3. Aplikacija
+
+Kod kopirajte u `/var/www/pozivnica` (git ili `rsync`), bez mapa `vendor`, `node_modules` i datoteke `.env`.
+
+```bash
+sudo chown -R $USER:www-data /var/www/pozivnica
+cd /var/www/pozivnica
+composer install --no-dev --optimize-autoloader
+npm ci && npm run build
+cp .env.example .env
+php artisan key:generate
+nano .env                      # APP_URL, DB_USERNAME, DB_PASSWORD
+chmod 640 .env
+php artisan migrate --force
+php artisan storage:link
+php artisan wedding:photo img/header.jpg
+php artisan admin:create
+sudo chown -R www-data:www-data storage bootstrap/cache
+sudo chmod -R ug+rwX storage bootstrap/cache
+sudo -u www-data php artisan optimize
+```
+
+`DB_HOST=127.0.0.1` radi uz korisnika `@'localhost'` na standardnoj MariaDB instalaciji. Ako prijava ne uspije, postavite `DB_HOST=localhost`.
+
+### 4. Nginx
+
+```bash
+sudo cp deploy/nginx.conf /etc/nginx/sites-available/pozivnica
+sudo nano /etc/nginx/sites-available/pozivnica   # server_name
+sudo ln -s /etc/nginx/sites-available/pozivnica /etc/nginx/sites-enabled/
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+### 5. Vatrozid
+
+```bash
+sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable
+```
+
+### 6. SSL
+
+```bash
+sudo apt install certbot python3-certbot-nginx
+sudo certbot --nginx -d vasa-domena.hr -d www.vasa-domena.hr --redirect
+sudo certbot renew --dry-run
+```
+
+Certifikat se obnavlja automatski. Prijava u administraciju radi samo preko HTTPS-a jer je `SESSION_SECURE_COOKIE=true`.
+
+### 7. Backup
+
+Pristup bazi za root korisnika sustava, da lozinka ne stoji u skripti:
+
+```bash
+sudo tee /root/.my.cnf >/dev/null <<'CNF'
+[client]
+user=lara_antonio
+password=JAKA_LOZINKA
+CNF
+sudo chmod 600 /root/.my.cnf
+sudo install -m 700 deploy/backup.sh /usr/local/bin/pozivnica-backup
+sudo /usr/local/bin/pozivnica-backup
+echo '15 3 * * * root /usr/local/bin/pozivnica-backup >> /var/log/pozivnica-backup.log 2>&1' | sudo tee /etc/cron.d/pozivnica-backup
+```
+
+Backup se sprema u `/var/backups/pozivnica` i čuva 30 dana. Povremeno ga kopirajte i izvan poslužitelja, npr. sa svog računala:
+
+```bash
+rsync -av root@vasa-domena.hr:/var/backups/pozivnica/ ./backup-pozivnica/
+```
+
+Vraćanje podataka:
+
+```bash
+gunzip -c /var/backups/pozivnica/baza-DATUM.sql.gz | sudo mysql lara_antonio
+sudo tar -xzf /var/backups/pozivnica/slike-DATUM.tar.gz -C /var/www/pozivnica/storage/app
+sudo -u www-data php /var/www/pozivnica/artisan cache:clear
+```
+
+### 8. Nova verzija
+
+```bash
+cd /var/www/pozivnica
+sudo -u www-data php artisan down
+# kopirajte novi kod
+composer install --no-dev --optimize-autoloader && npm ci && npm run build
+php artisan migrate --force
+sudo -u www-data php artisan optimize
+sudo -u www-data php artisan up
+```
+
+## Prije slanja pozivnica
+
+- Otvorite stranicu na mobitelu i pošaljite probni odgovor, pa ga obrišite u administraciji.
+- Pošaljite poveznicu sebi na WhatsApp i Viber i provjerite sliku. Aplikacije pamte pregled, pa fotografiju, imena i datum postavite prije prvog slanja.
+- U Postavkama odredite broj stolova i zadani kapacitet.
+
+## Privatnost
+
+Stranica šalje `noindex` u zaglavlju i meta oznaci. Fontovi, ikone i avatari poslužuju se lokalno, bez vanjskih servisa. Tko ima poveznicu, može otvoriti pozivnicu; popis gostiju vide samo administratori.

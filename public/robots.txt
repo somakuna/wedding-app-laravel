@@ -1,0 +1,4 @@
+# Stranica se ne indeksira pomoću zaglavlja i meta oznake "noindex".
+# Pristup ostaje dopušten da WhatsApp i Viber mogu dohvatiti sliku za pregled poveznice.
+User-agent: *
+Disallow: /admin
